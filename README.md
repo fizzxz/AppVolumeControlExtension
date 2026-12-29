@@ -5,7 +5,7 @@ A keyboard-first **PowerToys Command Palette** extension to view and adjust **pe
 ## Features
 
 - **Quick per-app volume control:** Type `<app> <level>` (e.g. `spotify 20`) and press `Enter` to set an app's volume directly.
-- **Lightweight & native:** Built with .NET 10, Windows App SDK, and NAudio (`SimpleAudioVolume`).
+- **Lightweight & native:** Built with .NET 10, Windows App SDK, and [NAudio](https://github.com/naudio/NAudio) (`SimpleAudioVolume`).
 
 ## Requirements
 
