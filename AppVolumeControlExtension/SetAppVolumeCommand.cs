@@ -1,5 +1,4 @@
 using System;
-using System.Diagnostics;
 using Microsoft.CommandPalette.Extensions;
 using Microsoft.CommandPalette.Extensions.Toolkit;
 using NAudio.CoreAudioApi;
@@ -8,21 +7,21 @@ namespace AppVolumeControlExtension;
 
 internal sealed partial class SetAppVolumeCommand : InvokableCommand
 {
-    private readonly string _appName;
     private readonly float _volumeScalar;
+    private readonly string _sessionId;
+    private readonly string _label;
 
-    public SetAppVolumeCommand(string appName, float volumeScalar)
+    public SetAppVolumeCommand(string appName, float volumeScalar, string sessionId, string? label = null)
     {
-        _appName = appName;
         _volumeScalar = Math.Clamp(volumeScalar, 0.0f, 1.0f);
+        _sessionId = sessionId;
+        _label = label ?? appName;
         int percent = (int)Math.Round(_volumeScalar * 100);
-        Name = $"Set {_appName} to {percent}%";
+        Name = $"Set {_label} to {percent}%";
     }
 
     public override ICommandResult Invoke()
     {
-        int updatedSessions = 0;
-
         try
         {
             using var enumerator = new MMDeviceEnumerator();
@@ -32,50 +31,23 @@ internal sealed partial class SetAppVolumeCommand : InvokableCommand
             for (int i = 0; i < sessions.Count; i++)
             {
                 var session = sessions[i];
-                uint pid = session.GetProcessID;
-                if (pid == 0)
+                if (session.GetSessionInstanceIdentifier != _sessionId)
                 {
                     continue;
                 }
 
-                try
-                {
-                    using var process = Process.GetProcessById((int)pid);
-                    if (!process.ProcessName.Equals(_appName, StringComparison.OrdinalIgnoreCase))
-                    {
-                        continue;
-                    }
+                var vol = session.SimpleAudioVolume;
+                vol.Volume = _volumeScalar;
+                vol.Mute = _volumeScalar <= 0.001f;
 
-                    var vol = session.SimpleAudioVolume;
-                    vol.Volume = _volumeScalar;
-
-                    if (_volumeScalar <= 0.001f)
-                    {
-                        vol.Mute = true;
-                    }
-                    else if (vol.Mute)
-                    {
-                        vol.Mute = false;
-                    }
-
-                    updatedSessions++;
-                }
-                catch
-                {
-                    // Process exited while updating sessions.
-                }
+                return CommandResult.Dismiss();
             }
         }
         catch (Exception ex)
         {
-            return CommandResult.ShowToast($"Failed to set {_appName} volume: {ex.Message}");
+            return CommandResult.ShowToast($"Failed to set {_label} volume: {ex.Message}");
         }
 
-        if (updatedSessions == 0)
-        {
-            return CommandResult.ShowToast($"No active audio session found for {_appName}.");
-        }
-
-        return CommandResult.Dismiss();
+        return CommandResult.ShowToast($"No active audio session found for {_label}.");
     }
 }

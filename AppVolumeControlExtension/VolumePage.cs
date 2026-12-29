@@ -5,6 +5,7 @@ using System.Linq;
 using Microsoft.CommandPalette.Extensions;
 using Microsoft.CommandPalette.Extensions.Toolkit;
 using NAudio.CoreAudioApi;
+using NAudio.CoreAudioApi.Interfaces;
 
 namespace AppVolumeControlExtension;
 
@@ -26,7 +27,7 @@ internal sealed partial class VolumePage : DynamicListPage
     {
         var (parsedVolume, appFilter) = ParseVolumeQuery(SearchText ?? string.Empty);
 
-        var groupedSessions = new Dictionary<string, List<(uint Pid, float VolumePercent, bool IsMuted)>>(
+        var groupedSessions = new Dictionary<string, List<(uint Pid, string SessionId, float VolumePercent)>>(
             StringComparer.OrdinalIgnoreCase);
 
         try
@@ -39,7 +40,7 @@ internal sealed partial class VolumePage : DynamicListPage
             {
                 var session = sessions[i];
                 uint pid = session.GetProcessID;
-                if (pid == 0)
+                if (pid == 0 || session.State == AudioSessionState.AudioSessionStateExpired)
                 {
                     continue;
                 }
@@ -56,7 +57,6 @@ internal sealed partial class VolumePage : DynamicListPage
                     }
 
                     float currentPercent = session.SimpleAudioVolume.Volume * 100f;
-                    bool isMuted = session.SimpleAudioVolume.Mute;
 
                     if (!groupedSessions.TryGetValue(processName, out var list))
                     {
@@ -64,7 +64,7 @@ internal sealed partial class VolumePage : DynamicListPage
                         groupedSessions[processName] = list;
                     }
 
-                    list.Add((pid, currentPercent, isMuted));
+                    list.Add((pid, session.GetSessionInstanceIdentifier, currentPercent));
                 }
                 catch
                 {
@@ -94,35 +94,40 @@ internal sealed partial class VolumePage : DynamicListPage
 
         foreach (var entry in ordered)
         {
-            string appName = entry.Key;
-            var appSessions = entry.Value;
-            int avgCurrentPercent = (int)Math.Round(appSessions.Average(s => s.VolumePercent));
-            int instanceCount = appSessions.Count;
+            // One row per audio session, in a stable order so numbering doesn't jump
+            var appSessions = entry.Value
+                .OrderBy(x => x.Pid)
+                .ThenBy(x => x.SessionId, StringComparer.Ordinal)
+                .ToList();
 
-            string instanceLabel = instanceCount == 1 ? "1 session" : $"{instanceCount} sessions";
-            string current = $"Press Enter to autocomple. Current: ~{avgCurrentPercent}% • {instanceLabel}";
-
-            if (parsedVolume is float volume)
+            for (int n = 0; n < appSessions.Count; n++)
             {
-                // Name and number typed together: set it in one step
-                int targetPercent = (int)Math.Round(volume * 100);
+                var (pid, sessionId, volumePercent) = appSessions[n];
+                string label = n == 0 ? entry.Key : $"{entry.Key} ({n + 1})";
+                string current = $"Press enter to choose value. Current: {(int)Math.Round(volumePercent)}% • PID {pid}";
 
-                items.Add(new ListItem(new SetAppVolumeCommand(appName, volume))
+                if (parsedVolume is float volume)
                 {
-                    Title = $"Set {appName} volume to {targetPercent}%",
-                    Subtitle = current,
-                    Icon = new IconInfo(targetPercent == 0 ? "\uE74F" : "\uE995"),
-                });
-            }
-            else
-            {
-                // No number yet: Enter opens the prompt for this app
-                items.Add(new ListItem(new AppVolumePage(appName))
+                    // Name and number typed together: set it in one step
+                    int targetPercent = (int)Math.Round(volume * 100);
+
+                    items.Add(new ListItem(new SetAppVolumeCommand(entry.Key, volume, sessionId, label))
+                    {
+                        Title = $"Set {label} volume to {targetPercent}%",
+                        Subtitle = current,
+                        Icon = new IconInfo(targetPercent == 0 ? "\uE74F" : "\uE995"),
+                    });
+                }
+                else
                 {
-                    Title = appName,
-                    Subtitle = current,
-                    Icon = new IconInfo("\uE995"),
-                });
+                    // No number yet: Enter opens the prompt for this session
+                    items.Add(new ListItem(new AppVolumePage(entry.Key, sessionId, label))
+                    {
+                        Title = label,
+                        Subtitle = current,
+                        Icon = new IconInfo("\uE995"),
+                    });
+                }
             }
         }
 
