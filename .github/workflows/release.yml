@@ -30,6 +30,6 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           files: |
-            AppVolumeControlExtension\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\AppVolumeControlExtension.exe
+            AppVolumeControlExtension\installer\AppVolumeControlExtension-Setup-1.0.0.0-x64.exe
             AppVolumeControlExtension\bin\x64\Release\net10.0-windows10.0.26100.0\win-x64\AppVolumeControlExtension.dll
           fail_on_unmatched_files: true
