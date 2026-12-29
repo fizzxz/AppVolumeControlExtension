@@ -14,7 +14,7 @@ internal sealed partial class VolumePage : DynamicListPage
     public VolumePage()
     {
         Title = "App Volume Control";
-        PlaceholderText = "Type an app name and press Enter, or 'spotify 20'";
+        PlaceholderText = "Start typing an apps name and press Enter or type out a apps name followed by a value, e.g 'spotify 20'";
         Icon = new IconInfo("\uE995");
     }
 
