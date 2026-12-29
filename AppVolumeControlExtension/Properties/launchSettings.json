@@ -1,0 +1,11 @@
+{
+  "profiles": {
+    "AppVolumeControlExtension (Package)": {
+      "commandName": "MsixPackage",
+      "doNotLaunchApp": true
+    },
+    "AppVolumeControlExtension (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

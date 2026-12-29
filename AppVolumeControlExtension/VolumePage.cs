@@ -1,0 +1,154 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Linq;
+using Microsoft.CommandPalette.Extensions;
+using Microsoft.CommandPalette.Extensions.Toolkit;
+using NAudio.CoreAudioApi;
+
+namespace AppVolumeControlExtension;
+
+internal sealed partial class VolumePage : DynamicListPage
+{
+    public VolumePage()
+    {
+        Title = "App Volume Control";
+        PlaceholderText = "Type 'vol spotify 20' or 'chrome 50'";
+        Icon = new IconInfo("\uE995");
+    }
+
+    public override void UpdateSearchText(string oldSearch, string newSearch)
+    {
+        RaiseItemsChanged();
+    }
+
+    public override IListItem[] GetItems()
+    {
+        var (parsedVolume, appFilter) = ParseVolumeQuery(SearchText ?? string.Empty);
+        float targetVolume = parsedVolume ?? 0.5f;
+        int targetPercent = (int)Math.Round(targetVolume * 100);
+
+        var groupedSessions = new Dictionary<string, List<(uint Pid, float VolumePercent, bool IsMuted)>>(
+            StringComparer.OrdinalIgnoreCase);
+
+        try
+        {
+            using var enumerator = new MMDeviceEnumerator();
+            using var device = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+            var sessions = device.AudioSessionManager.Sessions;
+
+            for (int i = 0; i < sessions.Count; i++)
+            {
+                var session = sessions[i];
+                uint pid = session.GetProcessID;
+                if (pid == 0)
+                {
+                    continue;
+                }
+
+                try
+                {
+                    using var process = Process.GetProcessById((int)pid);
+                    string processName = process.ProcessName;
+
+                    if (!string.IsNullOrWhiteSpace(appFilter) &&
+                        !processName.Contains(appFilter, StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    float currentPercent = session.SimpleAudioVolume.Volume * 100f;
+                    bool isMuted = session.SimpleAudioVolume.Mute;
+
+                    if (!groupedSessions.TryGetValue(processName, out var list))
+                    {
+                        list = [];
+                        groupedSessions[processName] = list;
+                    }
+
+                    list.Add((pid, currentPercent, isMuted));
+                }
+                catch
+                {
+                    // Process exited while enumerating.
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            return
+            [
+                new ListItem(new NoOpCommand())
+                {
+                    Title = "Unable to read audio sessions",
+                    Subtitle = ex.Message,
+                    Icon = new IconInfo("\uE783"),
+                },
+            ];
+        }
+
+        var items = new List<IListItem>();
+
+        foreach (var entry in groupedSessions.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            string appName = entry.Key;
+            var appSessions = entry.Value;
+            int avgCurrentPercent = (int)Math.Round(appSessions.Average(s => s.VolumePercent));
+            int instanceCount = appSessions.Count;
+
+            string instanceLabel = instanceCount == 1 ? "1 session" : $"{instanceCount} sessions";
+
+            items.Add(new ListItem(new SetAppVolumeCommand(appName, targetVolume))
+            {
+                Title = $"Set {appName} volume to {targetPercent}%",
+                Subtitle = $"Current: ~{avgCurrentPercent}% • {instanceLabel}",
+                Icon = new IconInfo(targetPercent == 0 ? "\uE74F" : "\uE995"),
+            });
+        }
+
+        return items.ToArray();
+    }
+
+    private static (float? volumeScalar, string appFilter) ParseVolumeQuery(string rawQuery)
+    {
+        var tokens = rawQuery
+            .Trim()
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
+
+        if (tokens.Count == 0)
+        {
+            return (null, string.Empty);
+        }
+
+        if (tokens[0].Equals("vol", StringComparison.OrdinalIgnoreCase) ||
+            tokens[0].Equals("volume", StringComparison.OrdinalIgnoreCase))
+        {
+            tokens.RemoveAt(0);
+        }
+
+        int? parsedPercent = null;
+        int percentTokenIndex = -1;
+
+        for (int i = 0; i < tokens.Count; i++)
+        {
+            string cleaned = tokens[i].TrimEnd('%');
+            if (int.TryParse(cleaned, out int value) && value >= 0 && value <= 100)
+            {
+                parsedPercent = value;
+                percentTokenIndex = i;
+                break;
+            }
+        }
+
+        if (percentTokenIndex >= 0)
+        {
+            tokens.RemoveAt(percentTokenIndex);
+        }
+
+        string appFilter = string.Join(" ", tokens);
+        float? volumeScalar = parsedPercent.HasValue ? parsedPercent.Value / 100f : null;
+
+        return (volumeScalar, appFilter);
+    }
+}
