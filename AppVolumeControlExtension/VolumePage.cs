@@ -104,7 +104,8 @@ internal sealed partial class VolumePage : DynamicListPage
             {
                 var (pid, sessionId, volumePercent) = appSessions[n];
                 string label = n == 0 ? entry.Key : $"{entry.Key} ({n + 1})";
-                string current = $"Press enter to choose value. Current: {(int)Math.Round(volumePercent)}% • PID {pid}";
+                string current = $"Current: {(int)Math.Round(volumePercent)}% • PID {pid}";
+                var icon = AppIcons.ForProcess((int)pid);
 
                 if (parsedVolume is float volume)
                 {
@@ -115,17 +116,17 @@ internal sealed partial class VolumePage : DynamicListPage
                     {
                         Title = $"Set {label} volume to {targetPercent}%",
                         Subtitle = current,
-                        Icon = new IconInfo(targetPercent == 0 ? "\uE74F" : "\uE995"),
+                        Icon = icon,
                     });
                 }
                 else
                 {
                     // No number yet: Enter opens the prompt for this session
-                    items.Add(new ListItem(new AppVolumePage(entry.Key, sessionId, label))
+                    items.Add(new ListItem(new AppVolumePage(entry.Key, sessionId, label, icon))
                     {
                         Title = label,
                         Subtitle = current,
-                        Icon = new IconInfo("\uE995"),
+                        Icon = icon,
                     });
                 }
             }

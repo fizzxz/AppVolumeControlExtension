@@ -9,7 +9,7 @@ internal sealed partial class AppVolumePage : DynamicListPage
     private readonly string _sessionId;
     private readonly string _label;
 
-    public AppVolumePage(string appName, string sessionId, string label)
+    public AppVolumePage(string appName, string sessionId, string label, IconInfo icon)
     {
         _appName = appName;
         _sessionId = sessionId;
@@ -17,7 +17,7 @@ internal sealed partial class AppVolumePage : DynamicListPage
         Name = "Choose volume"; // label for the Enter action
         Title = label;
         PlaceholderText = $"Volume for {label} (0-100)";
-        Icon = new IconInfo("\uE995");
+        Icon = icon;
     }
 
     public override void UpdateSearchText(string oldSearch, string newSearch)
@@ -37,6 +37,7 @@ internal sealed partial class AppVolumePage : DynamicListPage
                 {
                     Title = $"Type a volume for {_label}",
                     Subtitle = "Enter a number from 0 to 100",
+                    Icon = Icon,
                 },
             ];
         }
@@ -46,7 +47,7 @@ internal sealed partial class AppVolumePage : DynamicListPage
             new ListItem(new SetAppVolumeCommand(_appName, percent / 100f, _sessionId, _label))
             {
                 Title = $"Set {_label} volume to {percent}%",
-                Icon = new IconInfo(percent == 0 ? "\uE74F" : "\uE995"),
+                Icon = Icon,
             },
         ];
     }
