@@ -13,7 +13,7 @@ internal sealed partial class VolumePage : DynamicListPage
     public VolumePage()
     {
         Title = "App Volume Control";
-        PlaceholderText = "Type 'vol spotify 20' or 'chrome 50'";
+        PlaceholderText = "Type an app name and press Enter, or 'spotify 20'";
         Icon = new IconInfo("\uE995");
     }
 
@@ -25,8 +25,6 @@ internal sealed partial class VolumePage : DynamicListPage
     public override IListItem[] GetItems()
     {
         var (parsedVolume, appFilter) = ParseVolumeQuery(SearchText ?? string.Empty);
-        float targetVolume = parsedVolume ?? 0.5f;
-        int targetPercent = (int)Math.Round(targetVolume * 100);
 
         var groupedSessions = new Dictionary<string, List<(uint Pid, float VolumePercent, bool IsMuted)>>(
             StringComparer.OrdinalIgnoreCase);
@@ -89,7 +87,12 @@ internal sealed partial class VolumePage : DynamicListPage
 
         var items = new List<IListItem>();
 
-        foreach (var entry in groupedSessions.OrderBy(k => k.Key, StringComparer.OrdinalIgnoreCase))
+        // Apps whose names start with the typed text come first
+        var ordered = groupedSessions
+            .OrderByDescending(k => k.Key.StartsWith(appFilter, StringComparison.OrdinalIgnoreCase))
+            .ThenBy(k => k.Key, StringComparer.OrdinalIgnoreCase);
+
+        foreach (var entry in ordered)
         {
             string appName = entry.Key;
             var appSessions = entry.Value;
@@ -97,13 +100,30 @@ internal sealed partial class VolumePage : DynamicListPage
             int instanceCount = appSessions.Count;
 
             string instanceLabel = instanceCount == 1 ? "1 session" : $"{instanceCount} sessions";
+            string current = $"Press Enter to autocomple. Current: ~{avgCurrentPercent}% • {instanceLabel}";
 
-            items.Add(new ListItem(new SetAppVolumeCommand(appName, targetVolume))
+            if (parsedVolume is float volume)
             {
-                Title = $"Set {appName} volume to {targetPercent}%",
-                Subtitle = $"Current: ~{avgCurrentPercent}% • {instanceLabel}",
-                Icon = new IconInfo(targetPercent == 0 ? "\uE74F" : "\uE995"),
-            });
+                // Name and number typed together: set it in one step
+                int targetPercent = (int)Math.Round(volume * 100);
+
+                items.Add(new ListItem(new SetAppVolumeCommand(appName, volume))
+                {
+                    Title = $"Set {appName} volume to {targetPercent}%",
+                    Subtitle = current,
+                    Icon = new IconInfo(targetPercent == 0 ? "\uE74F" : "\uE995"),
+                });
+            }
+            else
+            {
+                // No number yet: Enter opens the prompt for this app
+                items.Add(new ListItem(new AppVolumePage(appName))
+                {
+                    Title = appName,
+                    Subtitle = current,
+                    Icon = new IconInfo("\uE995"),
+                });
+            }
         }
 
         return items.ToArray();
