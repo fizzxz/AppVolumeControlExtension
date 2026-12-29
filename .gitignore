@@ -481,5 +481,6 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 
-#personal build reminders
+#personal build helpers
 buildreadme.txt
+update-extension.ps1
