@@ -29,3 +29,8 @@ A keyboard-first **PowerToys Command Palette** extension to view and adjust **pe
 # Restore and build for x64 / win-x64
 dotnet restore .\AppVolumeControlExtension\AppVolumeControlExtension.csproj
 dotnet build .\AppVolumeControlExtension\AppVolumeControlExtension.csproj -p:Platform=x64 -r win-x64 --no-restore
+
+## Licence
+Copyright (c) 2026 Fizzxz
+
+Released under the [GNU General Public License v3.0 or later]
