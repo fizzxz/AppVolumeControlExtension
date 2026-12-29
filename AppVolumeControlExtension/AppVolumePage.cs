@@ -1,3 +1,4 @@
+using System;
 using Microsoft.CommandPalette.Extensions;
 using Microsoft.CommandPalette.Extensions.Toolkit;
 
@@ -5,15 +6,13 @@ namespace AppVolumeControlExtension;
 
 internal sealed partial class AppVolumePage : DynamicListPage
 {
-    private readonly string _appName;
-    private readonly string _sessionId;
     private readonly string _label;
+    private readonly Func<float, InvokableCommand> _createCommand;
 
-    public AppVolumePage(string appName, string sessionId, string label, IconInfo icon)
+    public AppVolumePage(string label, IconInfo icon, Func<float, InvokableCommand> createCommand)
     {
-        _appName = appName;
-        _sessionId = sessionId;
         _label = label;
+        _createCommand = createCommand;
         Name = "Choose volume"; // label for the Enter action
         Title = label;
         PlaceholderText = $"Volume for {label} (0-100)";
@@ -44,7 +43,7 @@ internal sealed partial class AppVolumePage : DynamicListPage
 
         return
         [
-            new ListItem(new SetAppVolumeCommand(_appName, percent / 100f, _sessionId, _label))
+            new ListItem(_createCommand(percent / 100f))
             {
                 Title = $"Set {_label} volume to {percent}%",
                 Icon = Icon,
