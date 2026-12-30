@@ -1,7 +1,7 @@
 using System;
 using System.IO;
 using Microsoft.CommandPalette.Extensions.Toolkit;
-using Windows.System;
+
 
 namespace AppVolumeControlExtension;
 
@@ -15,19 +15,18 @@ internal sealed class SettingsManager : JsonSettingsManager
         Directory.CreateDirectory(folder);
         FilePath = Path.Combine(folder, "appvolumecontrol.settings.json");
 
-        Add(PlaybackAction.Play, "pl", "");
-        Add(PlaybackAction.Pause, "pa", "");
-        Add(PlaybackAction.Next, "ne", "");
-        Add(PlaybackAction.Previous, "pr", "");
+        Add(PlaybackAction.Play, "pl");
+        Add(PlaybackAction.Pause, "pa");
+        Add(PlaybackAction.Next, "ne");
+        Add(PlaybackAction.Previous, "pr");
 
         LoadSettings();
         Settings.SettingsChanged += (_, _) => SaveSettings();
     }
 
-    private void Add(PlaybackAction action, string code, string shortcut)
+    private void Add(PlaybackAction action, string code)
     {
         Settings.Add(new TextSetting($"code{action}", $"{action}: typed command", $"Type \\ then this to {action}", code));
-        Settings.Add(new TextSetting($"key{action}", $"{action}: shortcut", "For example ctrl+shift+n. Leave empty for none.", shortcut));
     }
 
     public string Code(PlaybackAction action) =>

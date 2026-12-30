@@ -231,19 +231,6 @@ internal sealed partial class VolumePage : DynamicListPage
         return items.ToArray();
     }
 
-    private IContextItem[] ShortcutCommands(string appName, bool audible)
-    {
-        return Enum.GetValues<PlaybackAction>()
-            .Select(action =>
-            {
-                var item = new CommandContextItem(
-                    new PlaybackCommand(appName, action, audible, () => RaiseItemsChanged(-2)));
-                SettingsManager.Instance.ApplyShortcut(action, item);
-                return (IContextItem)item;
-            })
-            .ToArray();
-    }
-
     private ListItem GetRow(
         string key,
         string label,
