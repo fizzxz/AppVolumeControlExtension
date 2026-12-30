@@ -27,7 +27,7 @@ internal sealed class SettingsManager : JsonSettingsManager
 
     private void Add(PlaybackAction action, string code)
     {
-        Settings.Add(new TextSetting($"code{action}", $"{action}: typed command", $"Type your activation key (default \\) then this to {action}", code));
+        Settings.Add(new TextSetting($"code{action}", $"{action}: typed command", $"Type your activation key (default \\) to {action}", code));
     }
 
     public string Code(PlaybackAction action) =>
