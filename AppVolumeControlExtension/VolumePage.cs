@@ -33,7 +33,8 @@ internal sealed partial class VolumePage : DynamicListPage
     {
         // A leading \ switches to playback commands: no app search, no volume
         string text = SearchText ?? string.Empty;
-        bool playbackMode = text.StartsWith('\\');
+        string prefix = SettingsManager.Instance.Prefix;
+        bool playbackMode = text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase);
 
         var (parsedVolume, appFilter) = ParseVolumeQuery(playbackMode ? string.Empty : text);
 
@@ -105,7 +106,7 @@ internal sealed partial class VolumePage : DynamicListPage
         if (playbackMode)
         {
             return PlaybackItems(
-                text[1..].Trim(),
+                text[prefix.Length..].Trim(),
                 groupedSessions.ToDictionary(g => g.Key, g => (g.Value.Any(x => x.Audible), (int)g.Value[0].Pid)));
         }
 
@@ -166,7 +167,7 @@ internal sealed partial class VolumePage : DynamicListPage
     private IListItem[] PlaybackItems(string input, Dictionary<string, (bool Audible, int Pid)> apps)
     {
         // Text before a second \ is the command; text after it searches the apps
-        var parts = input.Split('\\', 2, StringSplitOptions.TrimEntries);
+        var parts = input.Split(SettingsManager.Instance.Prefix, 2, StringSplitOptions.TrimEntries);
         string typed = parts[0];
         string search = parts.Length > 1 ? parts[1] : string.Empty;
 

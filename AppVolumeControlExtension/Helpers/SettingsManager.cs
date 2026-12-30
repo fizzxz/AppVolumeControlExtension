@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.IO;
 using Microsoft.CommandPalette.Extensions.Toolkit;
 
@@ -14,7 +15,7 @@ internal sealed class SettingsManager : JsonSettingsManager
         string folder = Utilities.BaseSettingsPath("Microsoft.CmdPal");
         Directory.CreateDirectory(folder);
         FilePath = Path.Combine(folder, "appvolumecontrol.settings.json");
-
+        Settings.Add(new TextSetting("prefix", "Playback key", "Symbols only, e.g. \\ ; or >", "\\"));
         Add(PlaybackAction.Play, "pl");
         Add(PlaybackAction.Pause, "pa");
         Add(PlaybackAction.Next, "ne");
@@ -31,5 +32,16 @@ internal sealed class SettingsManager : JsonSettingsManager
 
     public string Code(PlaybackAction action) =>
         (Settings.GetSetting<string>($"code{action}") ?? string.Empty).Trim();
+    public string Prefix
+    {
+        get
+        {
+            string value = (Settings.GetSetting<string>("prefix") ?? string.Empty).Trim();
 
+            bool symbolsOnly = value.Length > 0 &&
+                               value.All(c => char.IsPunctuation(c) || char.IsSymbol(c));
+
+            return symbolsOnly ? value : "\\";
+        }
+    }
 }
