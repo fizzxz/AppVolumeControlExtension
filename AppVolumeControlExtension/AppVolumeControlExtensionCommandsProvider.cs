@@ -19,7 +19,8 @@ public sealed partial class AppVolumeControlExtensionCommandsProvider : CommandP
             new CommandItem(new VolumePage())
             {
                 Title = DisplayName,
-                Subtitle = "Type, for example 'vol spotify 20' to set that app's volume to 20%",
+                Icon = Icon,
+                Subtitle = "Set app volume, e.g. 'vol spotify 20', or type \\ for playback",
             },
         ];
     }
