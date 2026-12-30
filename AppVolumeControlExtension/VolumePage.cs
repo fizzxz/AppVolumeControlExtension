@@ -139,7 +139,6 @@ internal sealed partial class VolumePage : DynamicListPage
                     typedVolume: parsedVolume);
 
                 appRow.Tags = audible ? [new Tag("Playing")] : [];
-                appRow.MoreCommands = ShortcutCommands(appName, audible);
 
                 items.Add(appRow);
             }
