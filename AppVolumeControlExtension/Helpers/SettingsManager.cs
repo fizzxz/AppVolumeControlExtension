@@ -15,10 +15,10 @@ internal sealed class SettingsManager : JsonSettingsManager
         Directory.CreateDirectory(folder);
         FilePath = Path.Combine(folder, "appvolumecontrol.settings.json");
 
-        Add(PlaybackAction.Play, "pl", "ctrl+shift+l");
-        Add(PlaybackAction.Pause, "pa", "ctrl+shift+u");
-        Add(PlaybackAction.Next, "ne", "ctrl+shift+n");
-        Add(PlaybackAction.Previous, "pr", "ctrl+shift+p");
+        Add(PlaybackAction.Play, "pl", "");
+        Add(PlaybackAction.Pause, "pa", "");
+        Add(PlaybackAction.Next, "ne", "");
+        Add(PlaybackAction.Previous, "pr", "");
 
         LoadSettings();
         Settings.SettingsChanged += (_, _) => SaveSettings();
