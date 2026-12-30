@@ -220,6 +220,11 @@ internal sealed partial class VolumePage : DynamicListPage
             row.Title = chosen is null ? appName : $"{chosen} {appName}";
             row.Subtitle = help;
             row.Tags = [new Tag(state.Audible ? "Playing" : "Paused")];
+            if (int.TryParse(typed.TrimEnd('%'), out int percent) && percent >= 0 && percent <= 100)
+            {
+                row.Command = new SetProcessVolumeCommand(appName, percent / 100f);
+                row.Title = $"Set {appName} volume to {percent}%";
+            }
             items.Add(row);
         }
 
