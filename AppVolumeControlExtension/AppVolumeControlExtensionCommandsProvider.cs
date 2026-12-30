@@ -9,8 +9,10 @@ public sealed partial class AppVolumeControlExtensionCommandsProvider : CommandP
 
     public AppVolumeControlExtensionCommandsProvider()
     {
+        Settings = SettingsManager.Instance.Settings;
+
         DisplayName = "App Volume Control";
-        Icon = IconHelpers.FromRelativePath("Assets\\StoreLogo.png");
+        Icon = IconHelpers.FromRelativePath("Assets\\AppIcon.png");
 
         _commands =
         [

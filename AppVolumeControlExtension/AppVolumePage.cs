@@ -28,14 +28,13 @@ internal sealed partial class AppVolumePage : DynamicListPage
     {
         string input = (SearchText ?? string.Empty).Trim().TrimEnd('%');
 
-        if (!int.TryParse(input, out int percent) || percent < 0 || percent > 100)
+        if (int.TryParse(input, out int percent) && percent >= 0 && percent <= 100)
         {
             return
             [
-                new ListItem(new NoOpCommand())
+                new ListItem(_createCommand(percent / 100f))
                 {
-                    Title = $"Type a volume for {_label}",
-                    Subtitle = "Enter a number from 0 to 100",
+                    Title = $"Set {_label} volume to {percent}%",
                     Icon = Icon,
                 },
             ];
@@ -43,9 +42,10 @@ internal sealed partial class AppVolumePage : DynamicListPage
 
         return
         [
-            new ListItem(_createCommand(percent / 100f))
+            new ListItem(new NoOpCommand())
             {
-                Title = $"Set {_label} volume to {percent}%",
+                Title = $"Type a volume for {_label}",
+                Subtitle = "Enter a number from 0 to 100",
                 Icon = Icon,
             },
         ];
